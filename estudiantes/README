@@ -1,0 +1,42 @@
+
+# Sistema de Gestión de Estudiantes
+
+## Descripción
+Sistema web desarrollado para administrar la información de estudiantes de una institución educativa.
+
+## Tecnologías utilizadas
+- Java
+- Spring Boot
+- Spring Data JPA
+- MySQL
+- HTML
+- CSS
+- JavaScript
+- Maven
+- Git y GitHub
+
+## Funcionalidades
+- Registrar estudiantes.
+- Listar estudiantes.
+- Buscar estudiantes por ID.
+- Editar y actualizar estudiantes.
+- Eliminar estudiantes.
+
+## Base de datos
+Nombre: bd_estudiantes
+
+Motor: MySQL
+
+## Ejecución del proyecto
+1. Abrir el proyecto en Visual Studio Code.
+2. Configurar la conexión a MySQL en application.properties.
+3. Ejecutar el comando:
+
+   .\mvnw.cmd spring-boot:run
+
+4. Abrir el navegador en:
+
+   http://localhost:8080
+
+## Autor
+Brenda Suca

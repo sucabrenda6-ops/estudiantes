@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Sistema de Gestión de Estudiantes</title>
 
     <style>
@@ -28,7 +27,6 @@
         }
 
         header h1 {
-            font-size: 28px;
             margin-bottom: 8px;
         }
 
@@ -44,12 +42,15 @@
             margin-bottom: 25px;
         }
 
-        .tarjeta {
+        .tarjeta, .formulario, .tabla {
             background: white;
             padding: 25px;
             border-radius: 12px;
-            flex: 1;
             box-shadow: 0 3px 10px #0001;
+        }
+
+        .tarjeta {
+            flex: 1;
         }
 
         .tarjeta h3 {
@@ -63,11 +64,7 @@
         }
 
         .formulario, .tabla {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
             margin-bottom: 25px;
-            box-shadow: 0 3px 10px #0001;
         }
 
         h2 {
@@ -86,11 +83,6 @@
             padding: 13px;
             border: 1px solid #cbd5e1;
             border-radius: 7px;
-            outline: none;
-        }
-
-        input:focus {
-            border-color: #15803d;
         }
 
         button {
@@ -101,10 +93,6 @@
             color: white;
             background: #15803d;
             margin-top: 15px;
-        }
-
-        button:hover {
-            opacity: 0.85;
         }
 
         button:disabled {
@@ -150,6 +138,11 @@
             white-space: nowrap;
         }
 
+        #mensaje {
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
         @media(max-width: 650px) {
             .tarjetas {
                 flex-direction: column;
@@ -175,9 +168,7 @@
 
 <div class="contenedor">
 
-    <!-- TARJETAS -->
     <div class="tarjetas">
-
         <div class="tarjeta">
             <h3>Total de estudiantes</h3>
             <p id="total">0</p>
@@ -187,13 +178,13 @@
             <h3>Estado del sistema</h3>
             <p style="font-size:20px">Activo</p>
         </div>
-
     </div>
 
-    <!-- FORMULARIO -->
     <section class="formulario">
 
         <h2 id="tituloFormulario">Registrar estudiante</h2>
+
+        <div id="mensaje"></div>
 
         <form id="formulario">
 
@@ -236,7 +227,6 @@
 
     </section>
 
-    <!-- LISTA DE ESTUDIANTES -->
     <section class="tabla">
 
         <h2>Lista de estudiantes</h2>
@@ -244,7 +234,6 @@
         <div class="tabla-contenedor">
 
             <table>
-
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -257,7 +246,6 @@
                 </thead>
 
                 <tbody id="lista"></tbody>
-
             </table>
 
         </div>
@@ -268,319 +256,216 @@
 
 <script>
 
-// DIRECCIÓN DE LA API
 const API = "/api/estudiantes";
 
-// ID DEL ESTUDIANTE QUE SE ESTÁ EDITANDO
 let idEnEdicion = null;
 
-
-// ELEMENTOS DEL FORMULARIO
 const formulario = document.getElementById("formulario");
-
 const nombres = document.getElementById("nombres");
 const apellidos = document.getElementById("apellidos");
 const correo = document.getElementById("correo");
 const carrera = document.getElementById("carrera");
 
 const lista = document.getElementById("lista");
-
 const total = document.getElementById("total");
+const mensaje = document.getElementById("mensaje");
 
 const btnGuardar = document.getElementById("btnGuardar");
 const btnCancelar = document.getElementById("btnCancelar");
+const tituloFormulario = document.getElementById("tituloFormulario");
 
-const tituloFormulario =
-    document.getElementById("tituloFormulario");
-
+// MOSTRAR MENSAJES
+function mostrarMensaje(texto, tipo) {
+    mensaje.textContent = texto;
+    mensaje.style.color =
+        tipo === "error" ? "#dc2626" : "#15803d";
+}
 
 // CARGAR ESTUDIANTES
 async function cargarEstudiantes() {
-
     try {
-
         const respuesta = await fetch(API);
 
         if (!respuesta.ok) {
-            throw new Error("No se pudieron cargar los estudiantes");
+            throw new Error("Error HTTP " + respuesta.status);
         }
 
         const estudiantes = await respuesta.json();
 
-        lista.innerHTML = "";
-
+        lista.replaceChildren();
         total.textContent = estudiantes.length;
 
         estudiantes.forEach(e => {
-
             const fila = document.createElement("tr");
 
-            const valores = [
+            [
                 e.id,
                 e.nombres,
                 e.apellidos,
                 e.correo,
                 e.carrera
-            ];
-
-            valores.forEach(valor => {
-
+            ].forEach(valor => {
                 const celda = document.createElement("td");
-
                 celda.textContent = valor ?? "";
-
                 fila.appendChild(celda);
-
             });
 
-            // BOTÓN EDITAR
             const celdaAcciones = document.createElement("td");
-
             celdaAcciones.className = "acciones";
 
             const botonEditar = document.createElement("button");
-
+            botonEditar.type = "button";
             botonEditar.textContent = "Editar";
-
             botonEditar.className = "editar";
+            botonEditar.addEventListener("click", () => editar(e));
 
-            botonEditar.onclick = () => editar(fila, e.id);
-
-            // BOTÓN ELIMINAR
             const botonEliminar = document.createElement("button");
-
+            botonEliminar.type = "button";
             botonEliminar.textContent = "Eliminar";
-
             botonEliminar.className = "eliminar";
+            botonEliminar.addEventListener("click", () => eliminar(e.id));
 
-            botonEliminar.onclick = () => eliminar(e.id);
-
-            celdaAcciones.appendChild(botonEditar);
-
-            celdaAcciones.appendChild(botonEliminar);
-
+            celdaAcciones.append(botonEditar, botonEliminar);
             fila.appendChild(celdaAcciones);
-
             lista.appendChild(fila);
-
         });
 
     } catch (error) {
-
-        console.error(error);
-
-        alert("Error al cargar estudiantes: " + error.message);
-
+        console.error("Error al cargar:", error);
+        mostrarMensaje("No se pudieron cargar los estudiantes.", "error");
     }
-
 }
 
-
-// REGISTRAR Y ACTUALIZAR ESTUDIANTE
-formulario.addEventListener("submit", async function(evento) {
-
-    evento.preventDefault();
-
-    const estudiante = {
-
+// OBTENER DATOS
+function obtenerDatos() {
+    return {
         nombres: nombres.value.trim(),
-
         apellidos: apellidos.value.trim(),
-
         correo: correo.value.trim(),
-
         carrera: carrera.value.trim()
-
     };
+}
 
+// VALIDAR
+function validar(estudiante) {
     if (!estudiante.nombres ||
         !estudiante.apellidos ||
         !estudiante.correo ||
         !estudiante.carrera) {
 
-        alert("Completa todos los campos");
-
-        return;
+        mostrarMensaje("Completa todos los campos.", "error");
+        return false;
     }
+
+    return true;
+}
+
+// REGISTRAR Y ACTUALIZAR
+formulario.addEventListener("submit", async function(evento) {
+    evento.preventDefault();
+
+    const estudiante = obtenerDatos();
+
+    if (!validar(estudiante)) return;
 
     btnGuardar.disabled = true;
 
     try {
+        const esEdicion = idEnEdicion !== null;
 
-        let respuesta;
-
-        if (idEnEdicion === null) {
-
-            // REGISTRAR
-            respuesta = await fetch(API, {
-
-                method: "POST",
-
+        const respuesta = await fetch(
+            esEdicion ? `${API}/${idEnEdicion}` : API,
+            {
+                method: esEdicion ? "PUT" : "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
-
                 body: JSON.stringify(estudiante)
-
-            });
-
-        } else {
-
-            // ACTUALIZAR
-            respuesta = await fetch(`${API}/${idEnEdicion}`, {
-
-                method: "PUT",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify(estudiante)
-
-            });
-
-        }
-
-        if (respuesta.ok) {
-
-            if (idEnEdicion === null) {
-
-                alert("Estudiante registrado correctamente");
-
-            } else {
-
-                alert("Estudiante actualizado correctamente");
-
             }
+        );
 
-            limpiarFormulario();
-
-            await cargarEstudiantes();
-
-        } else {
-
-            const mensaje = await respuesta.text();
-
-            alert("Error del servidor: " + mensaje);
-
+        if (!respuesta.ok) {
+            const detalle = await respuesta.text();
+            throw new Error("Error HTTP " + respuesta.status + ": " + detalle);
         }
+
+        mostrarMensaje(
+            esEdicion
+                ? "Estudiante actualizado correctamente."
+                : "Estudiante registrado correctamente.",
+            "exito"
+        );
+
+        limpiarFormulario();
+        await cargarEstudiantes();
 
     } catch (error) {
-
-        console.error(error);
-
-        alert("Error de conexión con el servidor");
+        console.error("Error al guardar:", error);
+        mostrarMensaje(error.message, "error");
 
     } finally {
-
         btnGuardar.disabled = false;
-
     }
-
 });
 
-
 // EDITAR ESTUDIANTE
-function editar(fila, id) {
+function editar(estudiante) {
+    nombres.value = estudiante.nombres ?? "";
+    apellidos.value = estudiante.apellidos ?? "";
+    correo.value = estudiante.correo ?? "";
+    carrera.value = estudiante.carrera ?? "";
 
-    // OBTENER LOS DATOS DE LA FILA
-    nombres.value = fila.cells[1].textContent;
+    idEnEdicion = estudiante.id;
 
-    apellidos.value = fila.cells[2].textContent;
-
-    correo.value = fila.cells[3].textContent;
-
-    carrera.value = fila.cells[4].textContent;
-
-    // GUARDAR EL ID
-    idEnEdicion = id;
-
-    // CAMBIAR EL TÍTULO
     tituloFormulario.textContent = "Actualizar estudiante";
-
-    // CAMBIAR EL BOTÓN
     btnGuardar.textContent = "Actualizar estudiante";
-
-    // MOSTRAR CANCELAR
     btnCancelar.style.display = "inline-block";
 
-    // SUBIR AL FORMULARIO
     document.querySelector(".formulario").scrollIntoView({
         behavior: "smooth"
     });
-
 }
 
-
 // CANCELAR EDICIÓN
-btnCancelar.addEventListener("click", function() {
-
-    limpiarFormulario();
-
-});
-
+btnCancelar.addEventListener("click", limpiarFormulario);
 
 // LIMPIAR FORMULARIO
 function limpiarFormulario() {
-
     formulario.reset();
-
     idEnEdicion = null;
 
     tituloFormulario.textContent = "Registrar estudiante";
-
     btnGuardar.textContent = "Guardar estudiante";
-
     btnCancelar.style.display = "none";
-
 }
-
 
 // ELIMINAR ESTUDIANTE
 async function eliminar(id) {
-
-    const confirmar = confirm(
-        "¿Estás segura de eliminar este estudiante?"
-    );
-
-    if (!confirmar) {
+    if (!confirm("¿Estás segura de eliminar este estudiante?")) {
         return;
     }
 
     try {
-
         const respuesta = await fetch(`${API}/${id}`, {
-
             method: "DELETE"
-
         });
 
-        if (respuesta.ok) {
-
-            alert("Estudiante eliminado correctamente");
-
-            if (idEnEdicion === id) {
-                limpiarFormulario();
-            }
-
-            await cargarEstudiantes();
-
-        } else {
-
-            alert("No se pudo eliminar el estudiante");
-
+        if (!respuesta.ok) {
+            throw new Error("Error HTTP " + respuesta.status);
         }
 
+        if (idEnEdicion === id) {
+            limpiarFormulario();
+        }
+
+        mostrarMensaje("Estudiante eliminado correctamente.", "exito");
+        await cargarEstudiantes();
+
     } catch (error) {
-
-        console.error(error);
-
-        alert("Error de conexión al eliminar");
-
+        console.error("Error al eliminar:", error);
+        mostrarMensaje(error.message, "error");
     }
-
 }
-
 
 // INICIAR SISTEMA
 cargarEstudiantes();

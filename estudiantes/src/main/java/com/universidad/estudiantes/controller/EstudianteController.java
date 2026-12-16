@@ -21,7 +21,7 @@ public class EstudianteController {
         this.repository = repository;
     }
 
-    // CREATE: Registrar estudiante
+    // REGISTRAR ESTUDIANTE
     @PostMapping
     public ResponseEntity<Estudiante> registrar(
             @RequestBody Estudiante estudiante) {
@@ -35,13 +35,13 @@ public class EstudianteController {
                 .body(guardado);
     }
 
-    // READ: Listar todos los estudiantes
+    // LISTAR ESTUDIANTES
     @GetMapping
     public List<Estudiante> listar() {
         return repository.findAll();
     }
 
-    // READ: Buscar estudiante por ID
+    // BUSCAR ESTUDIANTE POR ID
     @GetMapping("/{id}")
     public ResponseEntity<Estudiante> buscarPorId(
             @PathVariable Long id) {
@@ -51,7 +51,7 @@ public class EstudianteController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // UPDATE: Actualizar estudiante
+    // ACTUALIZAR ESTUDIANTE
     @PutMapping("/{id}")
     public ResponseEntity<Estudiante> actualizar(
             @PathVariable Long id,
@@ -62,17 +62,24 @@ public class EstudianteController {
 
                     estudiante.setNombres(datos.getNombres());
                     estudiante.setApellidos(datos.getApellidos());
-                    estudiante.setDni(datos.getDni());
                     estudiante.setCorreo(datos.getCorreo());
+                    estudiante.setCarrera(datos.getCarrera());
 
-                    return ResponseEntity.ok(
-                            repository.save(estudiante)
-                    );
+                    // Conservar el DNI existente si el formulario no lo envía.
+                    if (datos.getDni() != null &&
+                        !datos.getDni().isBlank()) {
+                        estudiante.setDni(datos.getDni());
+                    }
+
+                    Estudiante actualizado =
+                            repository.save(estudiante);
+
+                    return ResponseEntity.ok(actualizado);
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // DELETE: Eliminar estudiante
+    // ELIMINAR ESTUDIANTE
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(
             @PathVariable Long id) {

@@ -1,8 +1,11 @@
+
 package com.universidad.estudiantes.repository;
 
 import com.universidad.estudiantes.entity.Estudiante;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
-public interface EstudianteRepository extends JpaRepository<Estudiante, Long> {
-
+@Repository
+public interface EstudianteRepository
+        extends JpaRepository<Estudiante, Long> {
 }
