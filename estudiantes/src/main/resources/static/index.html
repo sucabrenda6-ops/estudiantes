@@ -1,0 +1,591 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sistema de Gestión de Estudiantes</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #14532d;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .contenedor {
+            width: 90%;
+            max-width: 1100px;
+            margin: 30px auto;
+        }
+
+        .tarjetas {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .tarjeta {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            flex: 1;
+            box-shadow: 0 3px 10px #0001;
+        }
+
+        .tarjeta h3 {
+            color: #64748b;
+        }
+
+        .tarjeta p {
+            font-size: 28px;
+            color: #15803d;
+            margin-top: 10px;
+        }
+
+        .formulario, .tabla {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 10px #0001;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #14532d;
+        }
+
+        .campos {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #15803d;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            color: white;
+            background: #15803d;
+            margin-top: 15px;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 13px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        th {
+            background: #14532d;
+            color: white;
+        }
+
+        .eliminar {
+            background: #dc2626;
+            margin-right: 5px;
+        }
+
+        .editar {
+            background: #2563eb;
+            margin-right: 5px;
+        }
+
+        .cancelar {
+            background: #64748b;
+        }
+
+        .acciones {
+            white-space: nowrap;
+        }
+
+        @media(max-width: 650px) {
+            .tarjetas {
+                flex-direction: column;
+            }
+
+            .campos {
+                grid-template-columns: 1fr;
+            }
+
+            .contenedor {
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Sistema de Gestión de Estudiantes</h1>
+    <p>Administración y control académico</p>
+</header>
+
+<div class="contenedor">
+
+    <!-- TARJETAS -->
+    <div class="tarjetas">
+
+        <div class="tarjeta">
+            <h3>Total de estudiantes</h3>
+            <p id="total">0</p>
+        </div>
+
+        <div class="tarjeta">
+            <h3>Estado del sistema</h3>
+            <p style="font-size:20px">Activo</p>
+        </div>
+
+    </div>
+
+    <!-- FORMULARIO -->
+    <section class="formulario">
+
+        <h2 id="tituloFormulario">Registrar estudiante</h2>
+
+        <form id="formulario">
+
+            <div class="campos">
+
+                <input type="text"
+                       id="nombres"
+                       placeholder="Nombres"
+                       required>
+
+                <input type="text"
+                       id="apellidos"
+                       placeholder="Apellidos"
+                       required>
+
+                <input type="email"
+                       id="correo"
+                       placeholder="Correo electrónico"
+                       required>
+
+                <input type="text"
+                       id="carrera"
+                       placeholder="Carrera profesional"
+                       required>
+
+            </div>
+
+            <button type="submit" id="btnGuardar">
+                Guardar estudiante
+            </button>
+
+            <button type="button"
+                    class="cancelar"
+                    id="btnCancelar"
+                    style="display:none">
+                Cancelar edición
+            </button>
+
+        </form>
+
+    </section>
+
+    <!-- LISTA DE ESTUDIANTES -->
+    <section class="tabla">
+
+        <h2>Lista de estudiantes</h2>
+
+        <div class="tabla-contenedor">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombres</th>
+                        <th>Apellidos</th>
+                        <th>Correo</th>
+                        <th>Carrera</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody id="lista"></tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</div>
+
+<script>
+
+// DIRECCIÓN DE LA API
+const API = "/api/estudiantes";
+
+// ID DEL ESTUDIANTE QUE SE ESTÁ EDITANDO
+let idEnEdicion = null;
+
+
+// ELEMENTOS DEL FORMULARIO
+const formulario = document.getElementById("formulario");
+
+const nombres = document.getElementById("nombres");
+const apellidos = document.getElementById("apellidos");
+const correo = document.getElementById("correo");
+const carrera = document.getElementById("carrera");
+
+const lista = document.getElementById("lista");
+
+const total = document.getElementById("total");
+
+const btnGuardar = document.getElementById("btnGuardar");
+const btnCancelar = document.getElementById("btnCancelar");
+
+const tituloFormulario =
+    document.getElementById("tituloFormulario");
+
+
+// CARGAR ESTUDIANTES
+async function cargarEstudiantes() {
+
+    try {
+
+        const respuesta = await fetch(API);
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar los estudiantes");
+        }
+
+        const estudiantes = await respuesta.json();
+
+        lista.innerHTML = "";
+
+        total.textContent = estudiantes.length;
+
+        estudiantes.forEach(e => {
+
+            const fila = document.createElement("tr");
+
+            const valores = [
+                e.id,
+                e.nombres,
+                e.apellidos,
+                e.correo,
+                e.carrera
+            ];
+
+            valores.forEach(valor => {
+
+                const celda = document.createElement("td");
+
+                celda.textContent = valor ?? "";
+
+                fila.appendChild(celda);
+
+            });
+
+            // BOTÓN EDITAR
+            const celdaAcciones = document.createElement("td");
+
+            celdaAcciones.className = "acciones";
+
+            const botonEditar = document.createElement("button");
+
+            botonEditar.textContent = "Editar";
+
+            botonEditar.className = "editar";
+
+            botonEditar.onclick = () => editar(fila, e.id);
+
+            // BOTÓN ELIMINAR
+            const botonEliminar = document.createElement("button");
+
+            botonEliminar.textContent = "Eliminar";
+
+            botonEliminar.className = "eliminar";
+
+            botonEliminar.onclick = () => eliminar(e.id);
+
+            celdaAcciones.appendChild(botonEditar);
+
+            celdaAcciones.appendChild(botonEliminar);
+
+            fila.appendChild(celdaAcciones);
+
+            lista.appendChild(fila);
+
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Error al cargar estudiantes: " + error.message);
+
+    }
+
+}
+
+
+// REGISTRAR Y ACTUALIZAR ESTUDIANTE
+formulario.addEventListener("submit", async function(evento) {
+
+    evento.preventDefault();
+
+    const estudiante = {
+
+        nombres: nombres.value.trim(),
+
+        apellidos: apellidos.value.trim(),
+
+        correo: correo.value.trim(),
+
+        carrera: carrera.value.trim()
+
+    };
+
+    if (!estudiante.nombres ||
+        !estudiante.apellidos ||
+        !estudiante.correo ||
+        !estudiante.carrera) {
+
+        alert("Completa todos los campos");
+
+        return;
+    }
+
+    btnGuardar.disabled = true;
+
+    try {
+
+        let respuesta;
+
+        if (idEnEdicion === null) {
+
+            // REGISTRAR
+            respuesta = await fetch(API, {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(estudiante)
+
+            });
+
+        } else {
+
+            // ACTUALIZAR
+            respuesta = await fetch(`${API}/${idEnEdicion}`, {
+
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(estudiante)
+
+            });
+
+        }
+
+        if (respuesta.ok) {
+
+            if (idEnEdicion === null) {
+
+                alert("Estudiante registrado correctamente");
+
+            } else {
+
+                alert("Estudiante actualizado correctamente");
+
+            }
+
+            limpiarFormulario();
+
+            await cargarEstudiantes();
+
+        } else {
+
+            const mensaje = await respuesta.text();
+
+            alert("Error del servidor: " + mensaje);
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Error de conexión con el servidor");
+
+    } finally {
+
+        btnGuardar.disabled = false;
+
+    }
+
+});
+
+
+// EDITAR ESTUDIANTE
+function editar(fila, id) {
+
+    // OBTENER LOS DATOS DE LA FILA
+    nombres.value = fila.cells[1].textContent;
+
+    apellidos.value = fila.cells[2].textContent;
+
+    correo.value = fila.cells[3].textContent;
+
+    carrera.value = fila.cells[4].textContent;
+
+    // GUARDAR EL ID
+    idEnEdicion = id;
+
+    // CAMBIAR EL TÍTULO
+    tituloFormulario.textContent = "Actualizar estudiante";
+
+    // CAMBIAR EL BOTÓN
+    btnGuardar.textContent = "Actualizar estudiante";
+
+    // MOSTRAR CANCELAR
+    btnCancelar.style.display = "inline-block";
+
+    // SUBIR AL FORMULARIO
+    document.querySelector(".formulario").scrollIntoView({
+        behavior: "smooth"
+    });
+
+}
+
+
+// CANCELAR EDICIÓN
+btnCancelar.addEventListener("click", function() {
+
+    limpiarFormulario();
+
+});
+
+
+// LIMPIAR FORMULARIO
+function limpiarFormulario() {
+
+    formulario.reset();
+
+    idEnEdicion = null;
+
+    tituloFormulario.textContent = "Registrar estudiante";
+
+    btnGuardar.textContent = "Guardar estudiante";
+
+    btnCancelar.style.display = "none";
+
+}
+
+
+// ELIMINAR ESTUDIANTE
+async function eliminar(id) {
+
+    const confirmar = confirm(
+        "¿Estás segura de eliminar este estudiante?"
+    );
+
+    if (!confirmar) {
+        return;
+    }
+
+    try {
+
+        const respuesta = await fetch(`${API}/${id}`, {
+
+            method: "DELETE"
+
+        });
+
+        if (respuesta.ok) {
+
+            alert("Estudiante eliminado correctamente");
+
+            if (idEnEdicion === id) {
+                limpiarFormulario();
+            }
+
+            await cargarEstudiantes();
+
+        } else {
+
+            alert("No se pudo eliminar el estudiante");
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert("Error de conexión al eliminar");
+
+    }
+
+}
+
+
+// INICIAR SISTEMA
+cargarEstudiantes();
+
+</script>
+
+</body>
+</html>
